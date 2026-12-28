@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minha Voz</title>
+<meta name="claude:search" content="Minha Voz é um app de comunicação alternativa em português. A pessoa toca em botões grandes com desenhos, forma uma frase e aperta Falar para ouvi-la. Inclui botão de socorro e frases próprias.">
+<style>
+:root{--bg:#eef4f6;--card:#fff;--ink:#102a36;--line:#9bb8c4;--go:#0b6e4f;--red:#b3261e;--sel:#ffe08a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1d25;--card:#18303c;--ink:#f1f7f9;--line:#47697a;--sel:#6b5300;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1d25;--card:#18303c;--ink:#f1f7f9;--line:#47697a;--sel:#6b5300;color-scheme:dark}
+*{box-sizing:inherit;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;padding:8px;max-width:720px;margin:auto}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px;min-height:56px;cursor:pointer}
+button:focus-visible{outline:4px solid #2f80ed}
+#frase{background:var(--sel);border-radius:14px;padding:10px;font-size:1.4rem;font-weight:700;min-height:68px}
+.linha{display:flex;gap:8px}.linha>*{flex:1}
+.falar{background:var(--go);color:#fff;flex:3;font-size:1.5rem}
+.socorro{background:var(--red);color:#fff}
+#grade{flex:1;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+#grade button{min-height:104px;font-size:1.05rem}
+#grade span{display:block;font-size:2.6rem}
+#titulo{font-size:1.1rem}
+#grade.palavras{grid-template-columns:1fr 1fr 1fr}
+#grade.palavras button{min-height:88px;font-size:1rem}
+.aviso{grid-column:1/-1;display:block;background:var(--go);color:#fff;border-radius:14px;padding:18px;font-weight:700;text-align:center;text-decoration:none}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="theme-color" content="#0b6e4f">
+</head>
+<body>
+<div id="frase" aria-live="polite">Toque em uma figura</div>
+<div class="linha"><button class="falar" id="falar">▶️ Falar</button><button id="volta">⌫ Palavra</button><button id="limpar">Apagar</button></div>
+<div class="linha"><button id="inicio">🏠 Início</button><button id="salvar">⭐ Salvar</button><button class="socorro" id="socorro">🆘 Socorro</button></div>
+<h1 id="titulo"></h1>
+<main id="grade"></main>
+<div class="linha"><button id="sim">👍 Sim</button><button id="nao">👎 Não</button></div>
+<script>
+const p=s=>s.split(';').map(x=>x.split('|'));
+const C={
+'Respostas|💬':p('🤷|Não sei;✋|Espera um pouco;❓|Não entendi;🔁|Repete, por favor;💭|Quero falar outra coisa'),
+'Comer e beber|🍽️':p('🍲|Estou com fome;🥤|Estou com sede;💧|Quero água;☕|Quero café;🧃|Quero suco;🥛|Quero leite;🙅|Não quero isso;🔥|Está quente;🧊|Está frio;🧂|Está sem sal;😖|Está muito salgado;🥄|Preciso de ajuda para comer;😰|Estou com medo de engasgar;😌|Já estou satisfeita'),
+'Banheiro e higiene|🚿':p('🚽|Preciso ir ao banheiro;💦|Quero fazer xixi;🧻|Quero fazer cocô;🩲|Quero trocar a fralda;👚|Quero trocar de roupa;🚿|Quero tomar banho;🪥|Quero escovar os dentes;🧼|Quero lavar o rosto e as mãos;🥵|Estou com calor;🥶|Estou com frio'),
+'Dor e mal-estar|🤕':p('🧠|Dor de cabeça;💔|Dor no peito;🤰|Dor na barriga;🔙|Dor nas costas;💪|Dor no braço;🦵|Dor na perna;🤢|Estou enjoada;😵|Estou tonta;😮‍💨|Estou sem ar;😩|Estou cansada;💊|Quero meu remédio;🩺|Chama o médico'),
+'Movimento|🚶':p('🧍|Quero levantar;🛏️|Quero deitar;🪑|Quero sentar na cadeira;🚶|Quero caminhar um pouco;🔄|Me ajuda a virar na cama;⬆️|Levanta a cabeceira;⬇️|Abaixa a cabeceira;🛋️|Quero ir para a sala;🌳|Quero ir para a varanda;🦯|Quero minha bengala;🦽|Quero minha cadeira de rodas;😨|Estou com medo de cair;🤝|Não me deixa sozinha'),
+'Casa|🏠':p('📺|Liga a TV;📴|Desliga a TV;🔊|Aumenta o volume;🔉|Abaixa o volume;🌀|Liga o ventilador;⭕|Desliga o ventilador;🪟|Abre a janela;🚪|Fecha a janela;💡|Acende a luz;🌙|Apaga a luz;👓|Pega meus óculos;📱|Pega meu celular;🕒|Que horas são?'),
+'Sentimentos|❤️':p('📞|Liga para a família;😢|Estou triste;🥺|Estou com saudade;😨|Estou com medo;😠|Estou irritada;😊|Estou feliz;🫂|Me faz companhia;🤫|Quero ficar sozinha um pouco;🙏|Obrigada')
+};
+const MONTAR={'Eu quero|🙋':p('💧|Eu quero água;☕|Eu quero café;🍲|Eu quero comida;🚽|Eu quero ir ao banheiro;🛏️|Eu quero descansar;📞|Eu quero telefonar'),
+'Não quero|🙅':p('🍲|Eu não quero comer;🚿|Eu não quero banho agora;💊|Eu não quero o remédio agora;📺|Eu não quero TV;🚶|Eu não quero levantar')};
+const $=id=>document.getElementById(id);
+let atual='';
+let minhas=[];
+try{const d=JSON.parse(localStorage.getItem('frases'));if(Array.isArray(d))minhas=d}catch(e){}
+function falar(t){if(!window.speechSynthesis){$('frase').textContent=t+' (este aparelho não tem voz)';return}
+speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=.9;speechSynthesis.speak(u)}
+function escolher(t){atual=t;$('frase').textContent=t}
+function tela(titulo,itens){$('titulo').textContent=titulo;$('grade').className='';$('grade').replaceChildren(...itens.map(([ic,t,f])=>{const b=document.createElement('button'),s=document.createElement('span');s.textContent=ic;b.append(s,t);b.onclick=f||(()=>escolher(t));return b}))}
+function lista(o){return Object.entries(o).map(([k,v])=>{const[n,ic]=k.split('|');return[ic,n,()=>tela(n,v)]})}
+function inicio(){tela('O que você quer dizer?',[['📌','Mais usadas',usadas],['🧩','Montar frase',montar],...lista(C),...lista(MONTAR),['⭐','Minhas frases',proprias],['👪','Contatos do SOS',contatos]])}
+function proprias(){tela('Minhas frases',[...minhas.map(t=>['⭐',t]),['➕','Criar frase',criar],['🗑️','Remover a frase escolhida',()=>{minhas=minhas.filter(x=>x!==atual);gravar();proprias()}]])}
+function usadas(){tela('Mais usadas',p('🚽|Quero ir ao banheiro;🍲|Estou com fome;🥶|Estou com frio;🌀|Liga o ventilador;🧍|Me ajude a levantar;🛏️|Me ajude a deitar;📱|Pegue o celular para mim;👨|Mande mensagem para meu filho;👩|Mande mensagem para minha filha;🔙|Estou com dor nas costas;💊|Preciso tomar meu remédio;😟|Estou angustiada;🍽️|Quero comer algo diferente;🌞|Hoje acordei melhor;👀|Não estou com sono;😴|Estou com muito sono'))}
+function gravar(){try{localStorage.setItem('frases',JSON.stringify(minhas))}catch(e){}}
+$('salvar').onclick=()=>{if(!atual)return;if(!minhas.includes(atual)){minhas.push(atual);gravar()}$('salvar').textContent='✅ Salva';setTimeout(()=>$('salvar').textContent='⭐ Salvar',2000)};
+function criar(){$('titulo').textContent='Criar frase (peça ajuda à família)';
+const i=document.createElement('input'),b=document.createElement('button');
+i.placeholder='Ex.: Quero falar com a Ana';i.style.cssText='grid-column:1/-1;font:inherit;padding:14px;border-radius:12px';b.textContent='Salvar frase';b.style.gridColumn='1/-1';
+b.onclick=()=>{const t=i.value.trim();if(!t)return;minhas.push(t);try{localStorage.setItem('frases',JSON.stringify(minhas))}catch(e){}proprias()};
+$('grade').replaceChildren(i,b)}
+function alarme(){try{const a=new(window.AudioContext||window.webkitAudioContext)();for(let n=0;n<6;n++){const o=a.createOscillator();o.frequency.value=n%2?660:990;o.connect(a.destination);o.start(a.currentTime+n*.3);o.stop(a.currentTime+n*.3+.25)}}catch(e){}}
+function socorro(){alarme();escolher('Preciso de ajuda agora!');
+tela('Alguém ajude. Emergência: ligue 192 (SAMU)',p('😖|Engasguei;😮‍💨|Estou sem ar;💔|Dor no peito;🆘|Preciso de ajuda agora!').map(([ic,t])=>[ic,t,()=>{escolher(t);alarme();setTimeout(()=>falar(t),1900)}]));avisos()}
+const PALAVRAS=p('🙋‍♀️|Eu;🫵|Você;👨‍👩‍👧|Família;✅|quero;🚫|não;❗|preciso;📍|estou;❤️|gosto;🏃|ir;🍽️|comer;🥤|beber;😴|dormir;🚿|tomar banho;📞|ligar;👀|ver;🗣️|falar;🤝|ajuda;💧|água;☕|café;🍲|comida;🚽|banheiro;💊|remédio;🛏️|cama;🪑|cadeira;📺|televisão;🏠|casa;🌳|fora;🤕|dor;🥶|frio;🥵|calor;😢|triste;😊|feliz;➡️|para;🔗|com;➕|mais;⏰|agora;🕒|depois;📅|hoje;🌅|amanhã;🙏|por favor;🧍|levantar;🪑|sentar;🛏️|deitar;🚶|andar;🔄|virar;🤲|me;💊|tomar;😟|angustiada;😨|com medo;😣|nervosa;😩|cansada;🧍‍♀️|sozinha;🫂|companhia;🧠|na cabeça;💔|no peito;🤰|na barriga;🔙|nas costas;💪|no braço;🦵|na perna;📈|muito;🤏|um pouco;🛋️|sala;🌿|varanda;🐔|quintal;🐶|cachorro;🦯|bengala;🦽|cadeira de rodas;🩺|médico');
+function montar(){escolher('');$('frase').textContent='Toque nas palavras';tela('Monte do seu jeito',PALAVRAS.map(([ic,w])=>[ic,w,()=>escolher((atual+' '+w).trim())]));$('grade').className='palavras'}
+$('volta').onclick=()=>{atual=atual.split(' ').slice(0,-1).join(' ');$('frase').textContent=atual||'Toque em uma figura'};
+let gente=[];
+try{const d=JSON.parse(localStorage.getItem('contatos'));if(Array.isArray(d))gente=d}catch(e){}
+function guardar(){try{localStorage.setItem('contatos',JSON.stringify(gente))}catch(e){}}
+function link(texto,url){const a=document.createElement('a');a.className='aviso';a.textContent=texto;a.href=url;a.target='_blank';a.rel='noopener';return a}
+function avisos(){const m=encodeURIComponent('SOS! Preciso de ajuda agora.');
+if(!gente.length){const b=document.createElement('button');b.textContent='Cadastrar quem avisar';b.style.gridColumn='1/-1';b.onclick=contatos;$('grade').prepend(b);return}
+$('grade').prepend(...gente.flatMap(c=>[link('📲 WhatsApp para '+c.n,'https://wa.me/'+c.t+'?text='+m),link('✉️ SMS para '+c.n,'sms:+'+c.t+'?&body='+m)]))}
+function contatos(){$('titulo').textContent='Quem avisar no SOS';$('grade').className='';
+const campo=h=>{const i=document.createElement('input');i.placeholder=h;i.style.cssText='grid-column:1/-1;font:inherit;padding:14px;border-radius:12px';return i};
+const n=campo('Nome'),t=campo('Celular com DDD'),b=document.createElement('button');t.type='tel';b.textContent='Salvar contato';b.style.gridColumn='1/-1';
+b.onclick=()=>{let d=t.value.replace(/\D/g,'');if(d.length===10||d.length===11)d='55'+d;if(!n.value.trim()||d.length<12)return;gente.push({n:n.value.trim(),t:d});guardar();contatos()};
+$('grade').replaceChildren(n,t,b,...gente.map((c,k)=>{const x=document.createElement('button');x.textContent='Remover '+c.n;x.onclick=()=>{gente.splice(k,1);guardar();contatos()};return x}))}
+$('falar').onclick=()=>falar(atual||'Toque em uma figura');
+$('limpar').onclick=()=>{atual='';$('frase').textContent='Toque em uma figura'};
+$('inicio').onclick=inicio;$('socorro').onclick=socorro;
+$('sim').onclick=()=>escolher('Sim');$('nao').onclick=()=>escolher('Não');
+inicio();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
